@@ -40,3 +40,8 @@ details { margin-top:14px; } summary { cursor:pointer; color:var(--muted); }
 button.big-create { font-size:16px; padding:14px 22px; border-radius:12px; box-shadow:0 4px 18px rgba(240,185,11,.25); }
 .expiry { margin:14px 0 2px; font-size:14px; }
 .expiry.expired { color:#f0c36d; font-weight:600; }
+.faucet-line { margin:12px 0 4px; font-size:14px; line-height:1.55; color:var(--muted); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; max-width:980px; }
+.status.busy { border-color:var(--accent); }
+.spinner { display:inline-block; width:14px; height:14px; margin-right:10px; vertical-align:-2px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+body.processing button { cursor:wait; }

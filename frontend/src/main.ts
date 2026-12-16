@@ -30,9 +30,19 @@ const dep = deployment as unknown as {
 const $ = (id: string) => document.getElementById(id)!;
 const statusEl = $('status');
 
-function setStatus(msg: string, isError = false) {
-  statusEl.textContent = msg;
-  statusEl.className = 'status' + (isError ? ' error' : '');
+function setStatus(msg: string, isError = false, busy = false) {
+  statusEl.innerHTML = '';
+  if (busy) {
+    const spin = document.createElement('span');
+    spin.className = 'spinner';
+    spin.setAttribute('aria-hidden', 'true');
+    statusEl.appendChild(spin);
+  }
+  statusEl.appendChild(document.createTextNode(msg));
+  statusEl.className = 'status' + (isError ? ' error' : '') + (busy ? ' busy' : '');
+}
+function setBusy(msg: string) {
+  setStatus(msg, false, true);
 }
 function clearStatus() {
   statusEl.className = 'status hidden';
@@ -57,13 +67,15 @@ async function read(address: Address, abi: never, functionName: string, args: un
 }
 async function write(address: Address, abi: never, functionName: string, args: unknown[] = []) {
   if (!walletClient || !account) throw new Error('Connect wallet first');
+  setBusy('Confirm the transaction in your wallet…');
   const hash = await walletClient.writeContract({ address, abi, functionName, args, account } as never);
-  setStatus(`Transaction sent ${short(hash)} — waiting for confirmation…`);
+  setBusy(`Transaction sent ${short(hash)} — waiting for on-chain confirmation…`);
   await publicClient.waitForTransactionReceipt({ hash });
   return hash;
 }
 
 async function connect() {
+  setBusy('Connecting wallet — approve in your wallet if prompted…');
   const eth = (window as unknown as { ethereum?: never }).ethereum;
   if (!eth) {
     setStatus('No wallet found. Install MetaMask (or another EVM wallet) and reload.', true);
@@ -87,7 +99,7 @@ async function connect() {
     }),
   );
   $('connectBtn').textContent = short(account);
-  $('walletInfo').innerHTML = `Connected <b>${account}</b> on BSC testnet. You need a little tBNB for gas (faucet), then shield mock USDT below.`;
+  $('walletInfo').innerHTML = `Connected <b>${account}</b> on BSC testnet. Need tBNB for gas? <a href="https://ghostchain.io/faucet/bnb-testnet/" target="_blank" rel="noreferrer">GHOST faucet</a> (0.01/day). Then shield mock USDT below.`;
   for (const id of ['faucetBtn', 'wrapBtn', 'balanceBtn', 'createBtn', 'createSandboxBtn', 'createSandboxBtn2', 'bidBtn', 'endBtn', 'revealBtn', 'settleBtn']) {
     ($(id) as HTMLButtonElement).disabled = false;
   }
@@ -172,11 +184,20 @@ async function refreshDetail() {
 }
 
 async function guard(fn: () => Promise<void>) {
+  // Disable action buttons while an FHE/tx operation runs (5-10s) so judges
+  // get clear processing feedback and cannot double-submit.
+  const buttons = [...document.querySelectorAll('button')] as HTMLButtonElement[];
+  const wasEnabled = buttons.filter((b) => !b.disabled);
+  for (const b of wasEnabled) b.disabled = true;
+  document.body.classList.add('processing');
   try {
     clearStatus();
     await fn();
   } catch (e) {
     setStatus(e instanceof Error ? e.message.slice(0, 400) : String(e), true);
+  } finally {
+    document.body.classList.remove('processing');
+    for (const b of wasEnabled) b.disabled = false;
   }
 }
 
@@ -185,12 +206,14 @@ $('refreshBtn').onclick = () => guard(refreshAuctions);
 
 $('faucetBtn').onclick = () =>
   guard(async () => {
+    setBusy('Minting 1,000 mock USDT from the faucet…');
     const hash = await write(dep.mockUsdt!, abis.MockUSDT as never, 'faucet', [1000n]);
     setStatus(`Minted 1,000 mUSDT. Tx ${short(hash)}`);
   });
 
 $('wrapBtn').onclick = () =>
   guard(async () => {
+    setBusy('Shielding: approving mUSDT, then wrapping into encrypted cmUSDT (FHE, ~5-10s)…');
     await write(dep.mockUsdt!, abis.MockUSDT as never, 'approve', [dep.confidentialUsdt!, 1000n]);
     const hash = await write(dep.confidentialUsdt!, abis.ConfidentialUSDT as never, 'wrap', [1000n]);
     setStatus(`Shielded 1,000 mUSDT into encrypted cmUSDT. Tx ${short(hash)}`);
@@ -199,7 +222,7 @@ $('wrapBtn').onclick = () =>
 $('balanceBtn').onclick = () =>
   guard(async () => {
     if (!sdk || !account) throw new Error('Connect wallet first');
-    setStatus('Requesting decryption permit and decrypting your balance (KMS)…');
+    setBusy('Requesting decryption permit and decrypting your balance via KMS (~5-10s)…');
     const handle = (await read(dep.confidentialUsdt!, abis.ConfidentialUSDT as never, 'confidentialBalanceOf', [
       account,
     ])) as Hex;
@@ -211,6 +234,7 @@ $('balanceBtn').onclick = () =>
   });
 
 async function createAuction(item: string, reserve: bigint, hours: bigint) {
+  setBusy('Creating your auction on-chain…');
   const hash = await write(dep.auctionFactory!, abis.AuctionFactory as never, 'createAuction', [
     item,
     reserve,
@@ -246,18 +270,18 @@ $('bidBtn').onclick = () =>
     if (!sdk || !account || !selectedAuction) throw new Error('Connect wallet and select an auction');
     const amount = BigInt(($('bidAmount') as HTMLInputElement).value || '0');
     if (amount <= 0n) throw new Error('Enter a bid amount');
-    setStatus('Authorizing auction as operator for your cmUSDT…');
+    setBusy('Authorizing auction as operator for your cmUSDT…');
     await write(dep.confidentialUsdt!, abis.ConfidentialUSDT as never, 'setOperator', [
       selectedAuction,
       BigInt(Math.floor(Date.now() / 1000) + 30 * 86400),
     ]);
-    setStatus('Encrypting bid + generating ZK proof in your browser (first time downloads FHE keys)…');
+    setBusy('Encrypting bid + generating ZK proof in your browser (~5-10s; first time downloads FHE keys)…');
     const enc = await sdk.relayer.encryptValue({
       value: { type: 'euint64', value: amount },
       contractAddress: selectedAuction,
       userAddress: account,
     });
-    setStatus('Submitting encrypted bid — escrow moves confidentially…');
+    setBusy('Submitting encrypted bid — escrow moves confidentially…');
     const hash = await write(selectedAuction, abis.SealedBidAuction as never, 'bid', [
       enc.encryptedValue,
       enc.inputProof,
@@ -270,6 +294,7 @@ $('bidBtn').onclick = () =>
 $('endBtn').onclick = () =>
   guard(async () => {
     if (!selectedAuction) throw new Error('Select an auction');
+    setBusy('Ending auction on-chain…');
     const hash = await write(selectedAuction, abis.SealedBidAuction as never, 'endAuction');
     setStatus(`Auction ended. Tx ${short(hash)} — now reveal the result.`);
     await refreshDetail();
@@ -285,7 +310,7 @@ $('revealBtn').onclick = () =>
       ['highestBidderHandle', 'revealWinner'],
     ];
     for (const [getter, revealer] of jobs) {
-      setStatus(`Waiting for KMS public decryption (${getter})…`);
+      setBusy(`Waiting for KMS public decryption (${getter}) — FHE reveal takes ~5-10s…`);
       const handle = (await read(a, abis.SealedBidAuction as never, getter)) as Hex;
       const res = await sdk.relayer.decryptPublicValuesWithSignatures({ encryptedValues: [handle] });
       await write(a, abis.SealedBidAuction as never, revealer, [
@@ -300,6 +325,7 @@ $('revealBtn').onclick = () =>
 $('settleBtn').onclick = () =>
   guard(async () => {
     if (!selectedAuction) throw new Error('Select an auction');
+    setBusy('Settling: confidential refunds + seller payment (~5-10s)…');
     const hash = await write(selectedAuction, abis.SealedBidAuction as never, 'settle');
     setStatus(`Settled. Tx ${short(hash)} — refunds and seller payment moved as confidential transfers.`);
     await refreshDetail();
