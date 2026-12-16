@@ -1,0 +1,128 @@
+# SealedBid FHE — Vickrey auction with encrypted bids & confidential escrow on BNB Chain
+
+**BNB Privacy Hackathon · Zama track** · BNB Smart Chain testnet (chain 97) · Zama Protocol (fhEVM)
+
+> Nobody sees your bid. Not other bidders, not the seller, not BscScan.
+
+Public on-chain auctions leak every bid, so bidders get front-run, sniped and
+profiled. Commit–reveal hides bids only until the reveal, when every losing
+bid becomes public forever. This project runs a **Vickrey (second-price)
+sealed-bid auction** where bids are FHE ciphertexts from submission to
+settlement:
+
+- **Encrypted bids** — bid amounts are `euint64` handles; the contract compares
+  them homomorphically (`FHE.gt` / `FHE.select`) without ever decrypting.
+- **Confidential escrow** — bids are escrowed in **cmUSDT**, an ERC-7984-style
+  confidential token (encrypted balances and transfer amounts). The deposit
+  itself does not leak the bid size on BscScan, which a public escrow would.
+- **Vickrey pricing, O(1) per bid** — highest and second-highest bids are
+  maintained incrementally with branchless `FHE.select` logic. No loops over
+  bids, no reverts on encrypted conditions. Winner pays the second price.
+- **Minimal disclosure** — at the end, only the winning bid, the second price
+  and the winner address are made publicly decryptable. Losing bids stay
+  encrypted forever.
+- **Confidential settlement** — losers are refunded in full, the winner is
+  refunded the difference, the seller is paid the second price — all as
+  confidential transfers.
+- **Auditor selective disclosure** — a designated auditor can be granted ACL
+  read access to the full session after finalization, for regulated
+  confidential-finance use cases.
+
+## Judge sandbox (under 2 minutes)
+
+The demo frontend lists a pre-seeded sandbox auction with **3 real encrypted
+bids already on BSC testnet** (BscScan links shown in the UI; amounts are
+ciphertext). Connect a wallet, shield mock USDT, place one encrypted bid,
+then end → reveal → settle to see the full lifecycle. You do not need to
+create multiple wallets.
+
+## Architecture
+
+```
+Bidder browser --encrypt bid (TFHE + ZK proof, Zama SDK)--> SealedBidAuction.bid()
+                                                              | confidentialTransferFrom
+MockUSDT --wrap--> ConfidentialUSDT (cmUSDT, ERC-7984-style) -+ escrow (encrypted)
+                                                              |
+        FHE.gt / FHE.select maintain highest + second-highest (O(1), branchless)
+                                                              |
+endAuction() -- makePubliclyDecryptable(winner, winningBid, secondPrice)
+                                                              |
+Relayer/KMS public decryption --> reveal*() verifies KMS signatures on-chain
+                                                              |
+settle() -- confidential refunds to losers + winner difference, second price to seller
+grantAuditorAccess() -- ACL allow(auditor) on all bid/result handles (seller, post-end)
+```
+
+Contracts:
+
+| Contract | Purpose |
+|---|---|
+| `contracts/SealedBidAuction.sol` | Vickrey auction + `AuctionFactory` |
+| `contracts/ConfidentialUSDT.sol` | ERC-7984-style confidential wrapper (encrypted balances/transfers, operators) |
+| `contracts/MockUSDT.sol` | Plain BEP-20-style test token with faucet (whole units) |
+
+Why a hand-rolled ERC-7984-style token? The published
+OpenZeppelin confidential-contracts release pins fhevm-solidity 0.11.1,
+which predates the BSC testnet deployment. This implementation targets
+fhevm-solidity 0.14.9 (`ZamaBscConfig`, chain 97) with the same interface
+naming (`confidentialTransfer`, `confidentialBalanceOf`, `setOperator`).
+
+### Zama Protocol on BSC testnet (verified 2026-12-16)
+
+Zama launched on BSC testnet on 15 Dec 2026. Verified from the official SDK
+preset (Zama SDK `bscTestnet`) and fhevm-solidity `ZamaConfig`:
+
+| Item | Value |
+|---|---|
+| Chain ID | 97 |
+| RPC | `https://bsc-testnet.bnbchain.org` |
+| ACL | `0x9Adac873Ae2f737AF011f0778305Cff0B220ac36` |
+| Coprocessor (FHEVMExecutor) | `0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08` |
+| KMSVerifier | `0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB` |
+| Relayer | `https://relayer.testnet.zama.org` (no API key on testnet) |
+| Gateway chain ID | 10901 |
+
+Host contracts were confirmed to have code on-chain via `eth_getCode`.
+
+## Deployment
+
+See `deployment.json` for contract addresses and transaction hashes
+(BscScan testnet: https://testnet.bscscan.com).
+
+## Run it
+
+```bash
+npm install
+npm test                 # Hardhat FHE mock tests (6 passing)
+npm run compile
+
+# Deploy to BSC testnet (needs a throwaway key funded with tBNB)
+DEPLOYER_PRIVATE_KEY=0x... npm run deploy:bsc
+
+# Frontend demo
+npm --prefix frontend install
+npm run frontend:dev     # or frontend:build for a static site
+```
+
+Tests cover: Vickrey winner/second-price/refunds, tie handling, reserve
+miss to full refunds, insufficient confidential balance escrowing 0,
+auditor selective disclosure, and double-bid / bid-after-end rejection.
+
+## Honest limitations
+
+- **Testnet + mock tokens only.** No real funds; `MockUSDT` has a public faucet.
+- **Wrap amount is public** (shield step), as with any confidential-token
+  wrapper; everything after wrapping is encrypted. Bidders should shield a
+  round amount larger than their bid.
+- **One bid per address**, whole-unit amounts (`euint64`), no partial fills.
+- **Settlement loops over bidders once** (demo scale). The per-bid path is
+  O(1); production would page settlement or use pull-based refunds.
+- **No unwrap** back to plain mUSDT in this demo; cmUSDT balances persist.
+- The seller can end the auction early; anyone can end it after the deadline.
+- FHE operations are asynchronous off-chain (coprocessor/KMS); the UI shows
+  encrypting, on-chain, and waiting-for-KMS states.
+
+## Docs
+
+- `docs/x-thread.md` — draft X thread introducing the project
+- `docs/video-script.md` — 3-minute pitch video script

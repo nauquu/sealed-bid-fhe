@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SealedBid FHE — Vickrey auction with encrypted bids on BNB Chain</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="logo">🔒</div>
+        <div>
+          <h1>SealedBid <span>FHE</span></h1>
+          <p>Vickrey auction · bids &amp; escrow encrypted with Zama FHE on BNB Smart Chain testnet</p>
+        </div>
+      </div>
+      <button id="connectBtn" class="primary">Connect wallet</button>
+    </header>
+
+    <section class="hero">
+      <h2>Nobody sees your bid. Not other bidders. Not the seller. Not BscScan.</h2>
+      <p>
+        Bids are FHE ciphertexts, escrow moves as confidential cmUSDT, and the winner pays the
+        <strong>second price</strong>. Only the winning bid, second price and winner are ever decrypted —
+        losing bids stay encrypted forever.
+      </p>
+      <div class="steps">
+        <div><b>1</b> Shield mUSDT → cmUSDT</div>
+        <div><b>2</b> Place encrypted bid (escrowed confidentially)</div>
+        <div><b>3</b> End &amp; reveal winner + second price</div>
+        <div><b>4</b> Settle: refunds &amp; payment stay confidential</div>
+      </div>
+    </section>
+
+    <div id="status" class="status hidden"></div>
+
+    <main>
+      <section class="card" id="walletCard">
+        <h3>Your wallet</h3>
+        <div id="walletInfo" class="muted">Connect a wallet on BSC testnet (chain 97) to bid. Need tBNB for gas from a faucet.</div>
+        <div class="row">
+          <button id="faucetBtn" disabled>Get 1,000 mUSDT (faucet)</button>
+          <button id="wrapBtn" disabled>Shield 1,000 → cmUSDT</button>
+          <button id="balanceBtn" disabled>Decrypt my cmUSDT balance</button>
+        </div>
+        <div id="balanceInfo" class="mono"></div>
+      </section>
+
+      <section class="card">
+        <div class="row space">
+          <h3>Auctions</h3>
+          <button id="refreshBtn">Refresh</button>
+        </div>
+        <div id="auctionList" class="muted">Loading…</div>
+        <details>
+          <summary>Create your own auction</summary>
+          <div class="row">
+            <input id="newItem" placeholder="Item name" value="My sealed auction" />
+            <input id="newReserve" type="number" placeholder="Reserve (cmUSDT)" value="50" min="0" />
+            <input id="newHours" type="number" placeholder="Hours" value="24" min="1" />
+            <button id="createBtn" disabled>Create</button>
+          </div>
+        </details>
+      </section>
+
+      <section class="card" id="detailCard">
+        <h3 id="detailTitle">Select an auction</h3>
+        <div id="detailInfo" class="muted">The judge sandbox auction is pre-seeded with 3 real encrypted bids — place one bid and finalize to see the full lifecycle in under 2 minutes.</div>
+        <div class="row">
+          <input id="bidAmount" type="number" placeholder="Your bid (cmUSDT)" min="1" />
+          <button id="bidBtn" class="primary" disabled>Place encrypted bid</button>
+        </div>
+        <div class="row">
+          <button id="endBtn" disabled>End auction</button>
+          <button id="revealBtn" disabled>Reveal winner + prices (KMS)</button>
+          <button id="settleBtn" disabled>Settle refunds &amp; payment</button>
+        </div>
+        <div id="resultInfo" class="mono"></div>
+      </section>
+    </main>
+
+    <footer>
+      <span id="contractLinks" class="mono"></span>
+      <p>Testnet only · mock tokens, no real funds · Built with the Zama Protocol (fhEVM) for the BNB Privacy Hackathon, Zama track.</p>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
