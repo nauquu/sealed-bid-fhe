@@ -1,1 +1,31 @@
-{"chainId":97,"note":"Not deployed yet - run npm run deploy:bsc after funding deployer with tBNB"}
+{
+  "chainId": 97,
+  "rpc": "https://bsc-testnet.bnbchain.org",
+  "deployer": "0x75EDF21d2310787f5dee7B51A02189daA7e1bB2c",
+  "mockUsdt": "0xc49ecae854d2781359596410197d7f12158805ec",
+  "confidentialUsdt": "0xe1591c2281ab56603a1794885be4790819cbfd13",
+  "auctionFactory": "0x6808923f7381507cbacb321afac0a1c4b738eace",
+  "sandboxAuction": "0x82314D174A1B09D1503434dE0CF0933a695F9568",
+  "auditor": "0x646127c56b27B401AC49F2303385561473c99Cdc",
+  "seedBids": [
+    {
+      "address": "0x3E183126407157DC2b9a3E5904f4304F2276f7D4",
+      "bidTx": "0x9da43741df3253c5da46762111f8868439e2f72d7aad5bb50ead4db52c878d5a"
+    },
+    {
+      "address": "0x3bCb52F6eB9B91096A126E9aDAb19C22De5f42bd",
+      "bidTx": "0xc866dd366a39f9822b7c9c5ce108483e586c32d1889cc1f4b1faa38c03189ef9"
+    },
+    {
+      "address": "0x8EE58013Ed466B5642e64E85b1f87b418312d01A",
+      "bidTx": "0xbb0c03a6de0388c077953d4442ae96dfe6cb9153f3b22f80e8b188cc3ec098b7"
+    }
+  ],
+  "txs": {
+    "deploy:MockUSDT": "0x71e09e0bc6a7727209fb1eb4ee8308065ce1b5bc8b4bcb1b507705ac0cfe0389",
+    "deploy:ConfidentialUSDT": "0xb9999627daca75c1c2862ae176e66001527da6d4815f1e01bcf4e87ac7fd1218",
+    "deploy:AuctionFactory": "0x5a99d53aad94edc404f0b5ae3e7e8247edb6fd5a1b83c50bcea779da5ae331b4",
+    "sandbox:createAuction": "0x8769e5ed62f4b4b2a558cf98e89ff8dc37da5c05dc3c149f34451e5635b0ae8b"
+  },
+  "deployedAt": "2026-12-16T03:53:16.445Z"
+}

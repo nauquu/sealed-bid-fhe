@@ -84,10 +84,22 @@ preset (Zama SDK `bscTestnet`) and fhevm-solidity `ZamaConfig`:
 
 Host contracts were confirmed to have code on-chain via `eth_getCode`.
 
-## Deployment
+## Deployment (BSC testnet, 2026-12-16)
 
-See `deployment.json` for contract addresses and transaction hashes
-(BscScan testnet: https://testnet.bscscan.com).
+Deployed and seeded with 3 real encrypted bids. Full record in
+`deployment.json`; explorer: https://testnet.bscscan.com
+
+| Contract | Address |
+|---|---|
+| MockUSDT | [`0xc49ecae854d2781359596410197d7f12158805ec`](https://testnet.bscscan.com/address/0xc49ecae854d2781359596410197d7f12158805ec) |
+| ConfidentialUSDT (cmUSDT) | [`0xe1591c2281ab56603a1794885be4790819cbfd13`](https://testnet.bscscan.com/address/0xe1591c2281ab56603a1794885be4790819cbfd13) |
+| AuctionFactory | [`0x6808923f7381507cbacb321afac0a1c4b738eace`](https://testnet.bscscan.com/address/0x6808923f7381507cbacb321afac0a1c4b738eace) |
+| Sandbox auction | [`0x82314D174A1B09D1503434dE0CF0933a695F9568`](https://testnet.bscscan.com/address/0x82314D174A1B09D1503434dE0CF0933a695F9568) |
+
+Seed bid transactions (amounts are ciphertext on-chain):
+[bid 1](https://testnet.bscscan.com/tx/0x9da43741df3253c5da46762111f8868439e2f72d7aad5bb50ead4db52c878d5a) ·
+[bid 2](https://testnet.bscscan.com/tx/0xc866dd366a39f9822b7c9c5ce108483e586c32d1889cc1f4b1faa38c03189ef9) ·
+[bid 3](https://testnet.bscscan.com/tx/0xbb0c03a6de0388c077953d4442ae96dfe6cb9153f3b22f80e8b188cc3ec098b7)
 
 ## Run it
 

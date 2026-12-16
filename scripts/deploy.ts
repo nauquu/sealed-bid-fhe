@@ -80,7 +80,7 @@ async function main() {
   for (const amount of seedBids) {
     const bidder = privateKeyToAccount(generatePrivateKey());
     const bidderWallet = createWalletClient({ account: bidder, chain, transport: http(RPC) });
-    const fundHash = await wallet.sendTransaction({ to: bidder.address, value: parseEther('0.01') });
+    const fundHash = await wallet.sendTransaction({ to: bidder.address, value: parseEther('0.001') });
     await publicClient.waitForTransactionReceipt({ hash: fundHash });
 
     const sdk = new ZamaSDK(
@@ -134,6 +134,8 @@ async function main() {
     JSON.stringify(deployment, null, 2),
   );
   console.log('Wrote deployment.json');
+  // Zama SDK relayer keeps the event loop alive; exit explicitly.
+  process.exit(0);
 }
 
 main().catch((e) => {
