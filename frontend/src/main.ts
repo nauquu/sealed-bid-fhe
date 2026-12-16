@@ -88,7 +88,7 @@ async function connect() {
   );
   $('connectBtn').textContent = short(account);
   $('walletInfo').innerHTML = `Connected <b>${account}</b> on BSC testnet. You need a little tBNB for gas (faucet), then shield mock USDT below.`;
-  for (const id of ['faucetBtn', 'wrapBtn', 'balanceBtn', 'createBtn', 'bidBtn', 'endBtn', 'revealBtn', 'settleBtn']) {
+  for (const id of ['faucetBtn', 'wrapBtn', 'balanceBtn', 'createBtn', 'createSandboxBtn', 'createSandboxBtn2', 'bidBtn', 'endBtn', 'revealBtn', 'settleBtn']) {
     ($(id) as HTMLButtonElement).disabled = false;
   }
   setStatus('Wallet connected. FHE encryption runs in your browser; first bid downloads FHE keys and may take a moment.');
@@ -124,8 +124,20 @@ async function refreshAuctions() {
       <div class="muted">${bidCount} encrypted bid(s) · reserve ${reserve} cmUSDT · deadline ${new Date(Number(deadline) * 1000).toLocaleString()} · ${addrLink(addr)}</div>`;
     div.onclick = () => selectAuction(addr, itemName);
     list.appendChild(div);
+    if (isSandbox) updateSandboxExpiry(deadline, ended);
     if (isSandbox && !selectedAuction) await selectAuction(addr, itemName);
   }
+}
+
+function updateSandboxExpiry(deadline: bigint, ended: boolean) {
+  const el = document.getElementById('sandboxExpiry');
+  if (!el || !dep.sandboxAuction) return;
+  const expiry = new Date(Number(deadline) * 1000);
+  const expired = ended || expiry.getTime() < Date.now();
+  el.className = 'expiry' + (expired ? ' expired' : ' muted');
+  el.innerHTML = expired
+    ? `⚠️ Judge sandbox ${addrLink(dep.sandboxAuction)} expired/ended on ${expiry.toLocaleString()} — use <b>Create New Auction</b> below for a fresh sandbox.`
+    : `Judge sandbox ${addrLink(dep.sandboxAuction)} is live until <b>${expiry.toLocaleString()}</b>. After that, use <b>Create New Auction</b> for a fresh sandbox.`;
 }
 
 async function selectAuction(addr: Address, itemName?: string) {
@@ -198,20 +210,36 @@ $('balanceBtn').onclick = () =>
     clearStatus();
   });
 
+async function createAuction(item: string, reserve: bigint, hours: bigint) {
+  const hash = await write(dep.auctionFactory!, abis.AuctionFactory as never, 'createAuction', [
+    item,
+    reserve,
+    '0x0000000000000000000000000000000000000000',
+    hours * 3600n,
+  ]);
+  setStatus(`Auction created. Tx ${short(hash)} — shield mUSDT, then place your encrypted bid on it below.`);
+  await refreshAuctions();
+  // Select the newest auction (last created) so judges can bid immediately.
+  const addresses = (await read(dep.auctionFactory!, abis.AuctionFactory as never, 'auctions')) as Address[];
+  if (addresses.length) await selectAuction(addresses[addresses.length - 1], item);
+}
+
 $('createBtn').onclick = () =>
   guard(async () => {
     const item = ($('newItem') as HTMLInputElement).value || 'Sealed auction';
     const reserve = BigInt(($('newReserve') as HTMLInputElement).value || '0');
     const hours = BigInt(($('newHours') as HTMLInputElement).value || '24');
-    const hash = await write(dep.auctionFactory!, abis.AuctionFactory as never, 'createAuction', [
-      item,
-      reserve,
-      '0x0000000000000000000000000000000000000000',
-      hours * 3600n,
-    ]);
-    setStatus(`Auction created. Tx ${short(hash)}`);
-    await refreshAuctions();
+    await createAuction(item, reserve, hours);
   });
+
+// One-click fresh judge sandbox: 7-day duration, reserve 50 cmUSDT.
+const createSandbox = () =>
+  guard(async () => {
+    if (!account) throw new Error('Connect wallet first, then create a fresh sandbox auction.');
+    await createAuction('Judge sandbox — fresh', 50n, 168n);
+  });
+$('createSandboxBtn').onclick = createSandbox;
+$('createSandboxBtn2').onclick = createSandbox;
 
 $('bidBtn').onclick = () =>
   guard(async () => {

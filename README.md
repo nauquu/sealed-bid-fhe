@@ -1,6 +1,37 @@
+<p align="center"><img src="docs/logo.png" alt="SealedBid FHE logo" width="160" /></p>
+
 # SealedBid FHE — Vickrey auction with encrypted bids & confidential escrow on BNB Chain
 
 **BNB Privacy Hackathon · Zama track** · BNB Smart Chain testnet (chain 97) · Zama Protocol (fhEVM)
+
+**Live demo:** https://nauquu.github.io/sealed-bid-fhe/
+
+## 30-second pitch
+
+Public on-chain auctions are an MEV playground: every bid is visible in the
+mempool and on the explorer, so bidders get front-run, sniped and profiled —
+and commit–reveal only delays the leak until every losing bid becomes public
+forever. **SealedBid FHE** runs a Vickrey (second-price) sealed-bid auction
+where bids are FHE-encrypted in the bidder's browser, escrow moves as
+confidential tokens, and the contract compares ciphertexts homomorphically
+on-chain. Nobody sees any bid — not other bidders, not the seller, not
+BscScan — until settlement reveals only the winner, the winning bid and the
+second price. Losing bids stay encrypted forever.
+
+```mermaid
+flowchart LR
+    U[User] --> S[Shield USDT<br/>mUSDT → cmUSDT]
+    S --> E[Encrypt Bid<br/>FHE in browser]
+    E --> C[On-chain Comparison<br/>FHE.gt / FHE.select<br/>highest + second-highest]
+    C --> R[Reveal / Settle<br/>winner + second price only<br/>confidential refunds]
+```
+
+**Ciphertext evidence on BscScan testnet** — see for yourself that bid
+amounts are not readable on-chain:
+
+- [Judge sandbox auction](https://testnet.bscscan.com/address/0x82314D174A1B09D1503434dE0CF0933a695F9568) — 3 seeded encrypted bids
+- [AuctionFactory](https://testnet.bscscan.com/address/0x6808923f7381507cbacb321afac0a1c4b738eace)
+- [ConfidentialUSDT (cmUSDT)](https://testnet.bscscan.com/address/0xe1591c2281ab56603a1794885be4790819cbfd13)
 
 > Nobody sees your bid. Not other bidders, not the seller, not BscScan.
 
@@ -34,7 +65,10 @@ The demo frontend lists a pre-seeded sandbox auction with **3 real encrypted
 bids already on BSC testnet** (BscScan links shown in the UI; amounts are
 ciphertext). Connect a wallet, shield mock USDT, place one encrypted bid,
 then end → reveal → settle to see the full lifecycle. You do not need to
-create multiple wallets.
+create multiple wallets. The UI shows the sandbox expiry date; if the seeded
+sandbox has expired or already settled, hit the prominent
+**“Create New Auction”** button to spin up a fresh sandbox auction in one
+click and run the same flow on it.
 
 ## Architecture
 

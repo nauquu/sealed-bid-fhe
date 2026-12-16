@@ -31,6 +31,11 @@
         <div><b>3</b> End &amp; reveal winner + second price</div>
         <div><b>4</b> Settle: refunds &amp; payment stay confidential</div>
       </div>
+      <div id="sandboxExpiry" class="expiry muted">Checking judge sandbox expiry…</div>
+      <div class="row">
+        <button id="createSandboxBtn" class="primary big-create" disabled>➕ Create New Auction (fresh sandbox)</button>
+        <span class="muted">Seeded sandbox expired or settled? Create a fresh one in one click, then shield &amp; bid on it.</span>
+      </div>
     </section>
 
     <div id="status" class="status hidden"></div>
@@ -53,8 +58,11 @@
           <button id="refreshBtn">Refresh</button>
         </div>
         <div id="auctionList" class="muted">Loading…</div>
+        <div class="row">
+          <button id="createSandboxBtn2" class="primary big-create" disabled>➕ Create New Auction</button>
+        </div>
         <details>
-          <summary>Create your own auction</summary>
+          <summary>Custom auction parameters</summary>
           <div class="row">
             <input id="newItem" placeholder="Item name" value="My sealed auction" />
             <input id="newReserve" type="number" placeholder="Reserve (cmUSDT)" value="50" min="0" />
