@@ -1,0 +1,277 @@
+1
+00:00:00,350 --> 00:00:02,718
+On-chain auctions are public by default.
+
+2
+00:00:02,718 --> 00:00:06,804
+Every bid is visible, so bidders get
+front-run, sniped, and profiled.
+
+3
+00:00:06,804 --> 00:00:09,291
+Commit-reveal helps only until the reveal,
+
+4
+00:00:09,291 --> 00:00:11,955
+when every losing bid becomes public
+forever.
+
+5
+00:00:11,955 --> 00:00:16,041
+This is SealedBid FHE: a Vickrey auction
+on BNB Chain where bids stay
+
+6
+00:00:16,041 --> 00:00:18,232
+sealed from submission to settlement.
+
+7
+00:00:18,232 --> 00:00:19,475
+Nobody sees your bid.
+
+8
+00:00:19,475 --> 00:00:22,258
+Not other bidders, not the seller, not
+BscScan.
+
+9
+00:00:23,058 --> 00:00:27,401
+It is live today on BSC testnet, chain 97,
+using the Zama Protocol.
+
+10
+00:00:27,401 --> 00:00:31,161
+The judge sandbox already holds three real
+encrypted bids,
+
+11
+00:00:31,161 --> 00:00:32,198
+seeded on-chain.
+
+12
+00:00:32,198 --> 00:00:36,218
+Here are the deployed contracts: mock
+USDT, confidential USDT,
+
+13
+00:00:36,218 --> 00:00:39,589
+the auction factory, and the sandbox
+auction itself.
+
+14
+00:00:39,589 --> 00:00:43,608
+Connect a wallet, and you can run the full
+lifecycle yourself.
+
+15
+00:00:44,408 --> 00:00:46,896
+Open one of those seeded bids on BscScan.
+
+16
+00:00:46,896 --> 00:00:49,203
+The transaction is real and confirmed,
+
+17
+00:00:49,203 --> 00:00:51,691
+but look for the amount: there isn't one.
+
+18
+00:00:51,691 --> 00:00:54,605
+The bid is an FHE ciphertext handle, an
+euint64.
+
+19
+00:00:54,605 --> 00:00:57,275
+The contract can compare it
+homomorphically,
+
+20
+00:00:57,275 --> 00:00:59,582
+yet no observer can read what was bid.
+
+21
+00:01:00,382 --> 00:01:02,067
+Escrow is confidential too.
+
+22
+00:01:02,067 --> 00:01:04,439
+First, mint mock USDT from the faucet.
+
+23
+00:01:04,439 --> 00:01:06,686
+Then shield it: wrap it into cmUSDT,
+
+24
+00:01:06,686 --> 00:01:10,681
+an ERC-7984 style confidential token with
+encrypted balances and
+
+25
+00:01:10,681 --> 00:01:11,742
+transfer amounts.
+
+26
+00:01:11,742 --> 00:01:14,863
+So the deposit itself does not leak your
+bid size,
+
+27
+00:01:14,863 --> 00:01:16,611
+which a public escrow would.
+
+28
+00:01:16,611 --> 00:01:19,295
+Shield a round amount larger than your
+bid.
+
+29
+00:01:20,095 --> 00:01:21,498
+Now place a bid, say 300.
+
+30
+00:01:21,498 --> 00:01:22,396
+In your browser,
+
+31
+00:01:22,396 --> 00:01:26,324
+the Zama SDK encrypts the amount and
+generates a zero-knowledge proof.
+
+32
+00:01:26,324 --> 00:01:30,197
+The encrypted bid goes on-chain, and the
+escrow moves confidentially.
+
+33
+00:01:30,197 --> 00:01:31,431
+Encrypting, submitted,
+
+34
+00:01:31,431 --> 00:01:34,967
+confirmed: at no point does a plaintext
+amount touch the chain.
+
+35
+00:01:35,767 --> 00:01:37,362
+End the auction, then reveal.
+
+36
+00:01:37,362 --> 00:01:40,663
+Only three things are made publicly
+decryptable: the winner,
+
+37
+00:01:40,663 --> 00:01:42,753
+the winning bid, and the second price,
+
+38
+00:01:42,753 --> 00:01:44,843
+with KMS signatures verified on-chain.
+
+39
+00:01:44,843 --> 00:01:46,768
+Losing bids stay encrypted forever.
+
+40
+00:01:46,768 --> 00:01:50,234
+This is a Vickrey auction, so the winner
+pays the second price.
+
+41
+00:01:50,234 --> 00:01:52,434
+Settle, and losers are refunded in full,
+
+42
+00:01:52,434 --> 00:01:55,735
+the winner gets the difference back, and
+the seller is paid,
+
+43
+00:01:55,735 --> 00:01:57,385
+all as confidential transfers.
+
+44
+00:01:58,185 --> 00:02:00,774
+Under the hood, bids are euint64
+ciphertexts.
+
+45
+00:02:00,774 --> 00:02:04,110
+The contract maintains the highest and
+second-highest bids
+
+46
+00:02:04,110 --> 00:02:06,872
+incrementally, with branchless FHE select
+logic.
+
+47
+00:02:06,872 --> 00:02:09,921
+That is constant time per bid: no loops
+over bidders,
+
+48
+00:02:09,921 --> 00:02:12,165
+and no reverts on encrypted conditions.
+
+49
+00:02:12,165 --> 00:02:14,351
+Escrow sits in the confidential token,
+
+50
+00:02:14,351 --> 00:02:17,457
+and decryption happens through Zama's
+relayer and KMS.
+
+51
+00:02:18,257 --> 00:02:20,432
+Privacy does not have to mean opacity.
+
+52
+00:02:20,432 --> 00:02:21,520
+After finalization,
+
+53
+00:02:21,520 --> 00:02:25,355
+the seller can grant a designated auditor
+selective disclosure: ACL
+
+54
+00:02:25,355 --> 00:02:27,187
+read access to the full session.
+
+55
+00:02:27,187 --> 00:02:31,136
+That makes the same design usable for
+regulated confidential finance,
+
+56
+00:02:31,136 --> 00:02:34,685
+where an auditor sees everything, and the
+public sees nothing.
+
+57
+00:02:35,485 --> 00:02:39,677
+Zama launched on BNB Chain this month,
+with mainnet planned for 2027.
+
+58
+00:02:39,677 --> 00:02:43,929
+The same contracts deploy unchanged when
+it lands: just swap mock USDT
+
+59
+00:02:43,929 --> 00:02:46,541
+for a real confidential stablecoin
+wrapper.
+
+60
+00:02:46,541 --> 00:02:49,943
+Sealed bids, confidential escrow,
+second-price fairness.
+
+61
+00:02:49,943 --> 00:02:54,317
+Try the sandbox at the demo link on
+screen, and read the code on GitHub.
+
